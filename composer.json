@@ -1,0 +1,22 @@
+{
+  "name": "denetorus/galaxy-logging",
+  "description": "Standalone structured logging with optional GalaxyApplication lifecycle stages.",
+  "type": "library",
+  "require": {
+    "php": ">=8.4",
+    "denetorus/galaxy-result": "^0.2.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "Galaxy\\Logging\\": "src/"
+    }
+  },
+  "suggest": {
+    "ext-zip": "Required only for deleteBefore() with ZIP archiving.",
+    "denetorus/galaxy-application": "Required only for Galaxy\\Logging\\Stages\\StartStage and FinishStage (ApplicationStageInterface, GApp and requestId); not needed for standalone logging."
+  },
+  "license": "MIT",
+  "scripts": {
+    "test": "@php tests/standalone.php"
+  }
+}

@@ -1,0 +1,4 @@
+* text=auto eol=lf
+/.idea export-ignore
+/vendor export-ignore
+/composer.lock export-ignore
