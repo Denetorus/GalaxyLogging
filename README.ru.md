@@ -5,7 +5,7 @@ MIT. Copyright (c) 2026 Mylnikov Denis. [English](README.md).
 
 ## Установка
 
-Первый выпуск: **0.1.0**. Пакет пока не опубликован. После публикации:
+Версия **0.1.0** доступна через [Packagist](https://packagist.org/packages/denetorus/galaxy-logging):
 
 ```sh
 composer require denetorus/galaxy-logging:0.1.0
