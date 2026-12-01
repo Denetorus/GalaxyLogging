@@ -9,13 +9,15 @@ Date: 2026-11-28
 
 GalaxyLogging records structured start/finish events and maintains daily JSONL files. PHP >=8.4,
 PSR-4 namespace Galaxy\Logging, Composer package denetorus/galaxy-logging, MIT license.
-GalaxyResult ^0.2.0 is required because GLogger::finish accepts GResult. No other runtime package is required.
+GalaxyResult ^0.3.0 is required because GLogger::finish accepts GResult. No other runtime package is required.
 ext-zip is optional and required only for retention with ZIP archives.
 
 GalaxyApplication is a suggested integration. Only Stages\StartStage and Stages\FinishStage require it;
 they implement ApplicationStageInterface and read GApp::data()/requestId(). A missing optional dependency
 causes a missing-interface error when loading these Stage classes. Standalone consumers must not load them.
 Neither GLogger nor file writing/retention depends on GApp, APP_ROOT, authentication, HTTP or a CLI engine.
+
+Both packages must accept the same installed version of GalaxyResult. The stages are compatible with a GalaxyApplication build that uses GalaxyResult ^0.3.0.
 
 ## Public API and records
 

@@ -11,7 +11,7 @@ MIT. Copyright (c) 2026 Mylnikov Denis. [English](README.md).
 composer require denetorus/galaxy-logging:0.1.0
 ```
 
-Требуются PHP >=8.4 и GalaxyResult ^0.2.0 из Packagist. GalaxyApplication указана только в suggest;
+Требуются PHP >=8.4 и GalaxyResult ^0.3.0 из Packagist. GalaxyApplication указана только в suggest;
 Composer не устанавливает её автоматически. Только Stages\StartStage и Stages\FinishStage требуют её,
 включая ApplicationStageInterface и GApp::data()/requestId(). До загрузки этих классов установите совместимую
 GalaxyApplication; сейчас она доступна как локальный компонент разработки. Без неё загрузка Stage вызовет ошибку
@@ -179,3 +179,7 @@ php -n tests/retention-nozip.php АБСОЛЮТНЫЙ_КАТАЛОГ_ПРОВЕ�
 ```
 
 Для проверки установленного пакета передайте --installed последним аргументом retention.php.
+
+GalaxyResult 0.3 использует getBusinessCode(). В finish-записи JSON-ключ code сохранён и содержит бизнес-код; consoleCode остаётся отдельным полем.
+
+Для этапов жизненного цикла нужна сборка GalaxyApplication, совместимая с GalaxyResult ^0.3.0. Интеграция проверена с текущей сборкой GalaxyApplication в разработке и GalaxyResult 0.3.0 из Packagist.

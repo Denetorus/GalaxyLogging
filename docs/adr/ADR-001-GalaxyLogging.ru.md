@@ -9,13 +9,15 @@
 
 GalaxyLogging записывает структурированные события начала/окончания и обслуживает дневные JSONL-файлы.
 PHP >=8.4, PSR-4 namespace Galaxy\Logging, пакет denetorus/galaxy-logging, лицензия MIT.
-GalaxyResult ^0.2.0 обязателен: GLogger::finish принимает GResult. Других обязательных пакетов нет.
+GalaxyResult ^0.3.0 обязателен: GLogger::finish принимает GResult. Других обязательных пакетов нет.
 ext-zip необязателен и требуется только для очистки с ZIP-архивацией.
 
 GalaxyApplication — рекомендуемая интеграция. Только Stages\StartStage и Stages\FinishStage требуют её:
 они реализуют ApplicationStageInterface и читают GApp::data()/requestId(). При отсутствии зависимости загрузка
 этих Stage вызывает ошибку отсутствующего интерфейса. Самостоятельный потребитель не должен загружать их.
 GLogger, запись файлов и очистка не зависят от GApp, APP_ROOT, авторизации, HTTP или консольного движка.
+
+Оба пакета должны поддерживать одну установленную версию GalaxyResult. Этапы совместимы со сборкой GalaxyApplication, использующей GalaxyResult ^0.3.0.
 
 ## Публичный API и записи
 

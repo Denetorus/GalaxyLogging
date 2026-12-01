@@ -24,6 +24,7 @@ final class JsonFileWriter implements LogWriterInterface
     {
         return (new LogRetention($this->directory))->deleteBefore($date, $archiveDirectory);
     }
+
     public function write(array $record): void
     {
 
@@ -38,6 +39,7 @@ final class JsonFileWriter implements LogWriterInterface
             if ($file === false || !flock($file, LOCK_EX)) {
                 throw new RuntimeException('Cannot open or lock request log.');
             }
+
             $offset = 0;
             $length = strlen($line);
             while ($offset < $length) {
@@ -45,6 +47,7 @@ final class JsonFileWriter implements LogWriterInterface
                 if ($written === false || $written === 0) {
                     throw new RuntimeException('Cannot write request log.');
                 }
+
                 $offset += $written;
             }
             if (!@fflush($file)) {

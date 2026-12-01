@@ -9,6 +9,7 @@ if ($package === false || is_file($root . '/composer.json')) {
 if (!is_dir($root) && !mkdir($root, 0700, true)) {
     throw new RuntimeException('Cannot create consumer directory.');
 }
+
 $manifest = [
     'name' => 'galaxy-check/logging-consumer',
     'type' => 'project',

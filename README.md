@@ -11,7 +11,7 @@ Version **0.1.0** is available from [Packagist](https://packagist.org/packages/d
 composer require denetorus/galaxy-logging:0.1.0
 ```
 
-Required: PHP >=8.4 and GalaxyResult ^0.2.0 from Packagist. GalaxyApplication is only suggested;
+Required: PHP >=8.4 and GalaxyResult ^0.3.0 from Packagist. GalaxyApplication is only suggested;
 Composer does not install it automatically. Only `Stages\StartStage` and `Stages\FinishStage` require it,
 including ApplicationStageInterface and GApp::data()/requestId(). Install a compatible GalaxyApplication
 before loading either Stage. It is currently available as a local development component. Without it,
@@ -181,3 +181,7 @@ php -n tests/retention-nozip.php ABSOLUTE_VERIFICATION_DIRECTORY
 ```
 
 For an installed-package test pass --installed as the final argument to retention.php.
+
+GalaxyResult 0.3 uses getBusinessCode(). Finish records keep the JSON key code; its value is the business code. Console codes remain separate.
+
+Lifecycle stages require a GalaxyApplication build compatible with GalaxyResult ^0.3.0. Integration was verified with the current development build of GalaxyApplication and GalaxyResult 0.3.0 from Packagist.

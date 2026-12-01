@@ -98,6 +98,7 @@ if (@symlink($logs . '/' . gmdate('Y-m-d') . '.jsonl', $link)) {
 } else {
     echo 'SKIP file symlink creation unavailable.', PHP_EOL;
 }
+
 $missing = (new JsonFileWriter($base . '/absent'))->deleteBefore('2026-02-01', $base . '/unused');
 $assert($missing === ['archive' => null, 'deleted' => [], 'errors' => []]);
 (new JsonFileWriter($failed))->write(['afterMaintenance' => true]);
@@ -115,6 +116,7 @@ try {
 } catch (RuntimeException) {
     $assert(true);
 }
+
 foreach (['//server/share/logs', '\\\\server\share\logs', '\\\\?\C:\logs', '\\\\.\C:\logs', 'C:logs'] as $unsafe) {
     try {
         \Galaxy\Logging\LogRetention::assertPath($unsafe);

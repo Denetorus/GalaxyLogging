@@ -27,6 +27,7 @@ final class LogRetention
             || in_array('..', explode('/', $normalized), true)) {
             throw new InvalidArgumentException('An absolute local path without traversal is required.');
         }
+
         $current = rtrim($path, '/\\');
         while ($current !== '' && dirname($current) !== $current) {
             clearstatcache(true, $current);
@@ -45,6 +46,7 @@ final class LogRetention
         if (!is_dir($directory) && !@mkdir($directory, 0700, true) && !is_dir($directory)) {
             throw new RuntimeException('Cannot create logging directory.');
         }
+
         $path = $directory . '/.galaxy-logging.lock';
         self::assertPath($path);
         $lock = @fopen($path, 'c+b');
@@ -65,6 +67,7 @@ final class LogRetention
         if (!self::validDate($date)) {
             throw new InvalidArgumentException('Cutoff must be a valid date in Y-m-d format.');
         }
+
         $result = ['archive' => null, 'deleted' => [], 'errors' => []];
         $lock = null;
         $handles = [];
@@ -75,14 +78,17 @@ final class LogRetention
             if ($archiveDirectory !== null) {
                 self::assertPath($archiveDirectory);
             }
+
             if (!file_exists($this->directory)) {
                 return $result;
             }
+
             $lock = self::lockDirectory($this->directory, LOCK_EX | LOCK_NB);
             $names = @scandir($this->directory);
             if ($names === false) {
                 throw new RuntimeException('Cannot read logging directory.');
             }
+
             $files = [];
             foreach ($names as $name) {
 
@@ -90,6 +96,7 @@ final class LogRetention
                     || !self::validDate($match[1]) || $match[1] >= $date || $match[1] >= gmdate('Y-m-d')) {
                     continue;
                 }
+
                 $path = $this->directory . '/' . $name;
                 if (is_link($path) || !is_file($path)) {
                     continue;
@@ -99,16 +106,19 @@ final class LogRetention
                 if ($handle === false) {
                     throw new RuntimeException('Cannot read candidate log.');
                 }
+
                 $handles[] = $handle;
                 if (!flock($handle, LOCK_SH | LOCK_NB)) {
                     throw new RuntimeException('Candidate log is busy.');
                 }
+
                 $stat = fstat($handle);
                 $hash = hash_init('sha256');
                 $bytes = hash_update_stream($hash, $handle);
                 if ($stat === false || $bytes !== $stat['size']) {
                     throw new RuntimeException('Cannot snapshot candidate log.');
                 }
+
                 $files[$name] = ['size' => $bytes, 'sha256' => hash_final($hash)];
 
             }
@@ -132,6 +142,7 @@ final class LogRetention
                 }
 
             }
+
             foreach ($handles as $handle) {
                 fclose($handle);
             }
@@ -159,6 +170,7 @@ final class LogRetention
             foreach ($handles as $handle) {
                 fclose($handle);
             }
+
             if (is_resource($lock)) {
                 flock($lock, LOCK_UN);
                 fclose($lock);
@@ -181,6 +193,7 @@ final class LogRetention
         if (!class_exists(ZipArchive::class)) {
             throw new RuntimeException('ZIP archiving requires ext-zip.');
         }
+
         if (!is_dir($directory) && !@mkdir($directory, 0700, true) && !is_dir($directory)) {
             throw new RuntimeException('Cannot create archive directory.');
         }
@@ -194,6 +207,7 @@ final class LogRetention
         if ($zip->open($path, ZipArchive::CREATE | ZipArchive::EXCL) !== true) {
             throw new RuntimeException('Cannot create archive.');
         }
+
         try {
 
             foreach ($files as $name => $metadata) {
@@ -201,6 +215,7 @@ final class LogRetention
                     throw new RuntimeException('Cannot add log to archive.');
                 }
             }
+
             $manifest = ['version' => 1, 'createdAt' => gmdate('Y-m-d\TH:i:s\Z'),
                 'period' => ['from' => $first, 'to' => $last], 'files' => $files];
             if (!$zip->addFromString('manifest.json', json_encode($manifest, JSON_THROW_ON_ERROR))) {
@@ -213,6 +228,7 @@ final class LogRetention
         if (!$closed) {
             throw new RuntimeException('Cannot close archive.');
         }
+
         $this->verifyArchive($path, $files, $manifest);
         return $path;
 
@@ -225,6 +241,7 @@ final class LogRetention
         if ($zip->open($path, ZipArchive::RDONLY | ZipArchive::CHECKCONS) !== true) {
             throw new RuntimeException('Cannot reopen archive.');
         }
+
         try {
 
             if ($zip->numFiles !== count($files) + 1
@@ -237,6 +254,7 @@ final class LogRetention
                 if ($stream === false) {
                     throw new RuntimeException('Archive entry missing.');
                 }
+
                 try {
                     $hash = hash_init('sha256');
                     $bytes = hash_update_stream($hash, $stream);

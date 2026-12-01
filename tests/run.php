@@ -107,7 +107,7 @@ foreach (['error' => 1001, 'throw' => 6] as $mode => $code) {
 
     $writer->records = [];
     $result = $run(['mode' => $mode]);
-    $assert($result->getCode() === $code);
+    $assert($result->getBusinessCode() === $code);
     $assert(array_column($writer->records, 'event') === ['start', 'finish']);
     $assert(!$writer->records[1]['success'] && $writer->records[1]['code'] === $code);
     $assert(!str_contains(json_encode($writer->records), 'secret'));
@@ -116,7 +116,7 @@ foreach (['error' => 1001, 'throw' => 6] as $mode => $code) {
 }
 $writer->records = [];
 $result = $run([], [StartStage::class, PresentationStage::class, FinishStage::class]);
-$assert($result->getCode() === 6 && count($writer->records) === 2);
+$assert($result->getBusinessCode() === 6 && count($writer->records) === 2);
 // An actual presenter failure is also recorded after presentation.
 foreach ([
     [['console:wialon@fuel_report', '--token=secret', '--object=123'], ['command' => 'console:wialon@fuel_report']],
@@ -140,7 +140,7 @@ $result = LoggingTestApp::run(
     root: dirname(__DIR__), commonConfig: ['data' => ['logging' => ['writer' => $writer]]],
     stages: [StartStage::class, PresentationStage::class, FinishStage::class], presenter: BadPresenter::class,
 );
-$assert($result->getCode() === 6 && $writer->records[1]['stageFailures'][0]['exceptionClass']
+$assert($result->getBusinessCode() === 6 && $writer->records[1]['stageFailures'][0]['exceptionClass']
     === \Galaxy\Application\Exception\ApplicationFailure::class);
 $assert(!str_contains(json_encode($writer->records), 'secret'));
 $writer->records = [];
@@ -174,6 +174,7 @@ foreach ([
     $logger->start();
     $assert($writer->records[0]['parameters'] === $expected);
 }
+
 $result = (new GResult())->setData('answer', 42);
 $result->addError(1001, 'Error detail', ['field' => 'from'], consoleCode: 4);
 $result->addWarning(1002, 'Warning detail');
@@ -184,6 +185,7 @@ foreach ([null, [], ['data'], ['errors'], ['warnings'], ['errors', 'warnings', '
     if ($fields !== null) {
         $config['finishFields'] = $fields;
     }
+
     $logger = new GLogger($writer, $id, 'Test', 'http', [], $config);
     $logger->finish($result);
     $details = $writer->records[0]['details'];
@@ -229,6 +231,7 @@ try {
 } catch (JsonException) {
     $assert(count(file($file)) === 1);
 }
+
 $logger = new GLogger($fileWriter, $id, 'Filesystem test', 'http');
 $logger->start();
 $logger->finish(new GResult());
@@ -245,6 +248,7 @@ try {
 } catch (InvalidArgumentException) {
     $assert(true);
 }
+
 $parallel = $directory . '/parallel';
 $workers = [];
 for ($index = 0; $index < 3; $index++) {
@@ -254,6 +258,7 @@ for ($index = 0; $index < 3; $index++) {
 foreach ($workers as $worker) {
     $assert(is_resource($worker) && proc_close($worker) === 0);
 }
+
 $records = file($parallel . '/' . gmdate('Y-m-d') . '.jsonl', FILE_IGNORE_NEW_LINES);
 $assert(count($records) === 90);
 $seen = [];
@@ -261,5 +266,6 @@ foreach ($records as $line) {
     $record = json_decode($line, true, flags: JSON_THROW_ON_ERROR);
     $seen[$record['worker'] . ':' . $record['index']] = true;
 }
+
 $assert(count($seen) === 90);
 echo 'PASS GalaxyLogging: ', $checks, ' checks; no public network.', PHP_EOL;

@@ -21,6 +21,7 @@ final class StartStage implements ApplicationStageInterface
         if ($data->has('loggingRuntime')) {
             return;
         }
+
         try {
 
             $config = $data->has('logging') ? $data->get('logging') : [];
@@ -30,14 +31,17 @@ final class StartStage implements ApplicationStageInterface
             if (($config['enabled'] ?? true) === false) {
                 return;
             }
+
             $channel = $config['channel'] ?? 'application';
             if (!is_string($channel) || $channel === '') {
                 throw new InvalidArgumentException('Invalid logging channel.');
             }
+
             $writer = $config['writer'] ?? new JsonFileWriter($config['directory'] ?? APP_ROOT . '/var/log');
             if (!$writer instanceof LogWriterInterface) {
                 throw new InvalidArgumentException('Invalid log writer.');
             }
+
             $parameters = [];
             if (($config['startLevel'] ?? 'basic') === 'detailed') {
 
@@ -46,6 +50,7 @@ final class StartStage implements ApplicationStageInterface
                 if ($provider !== null && !$provider instanceof \Closure) {
                     throw new InvalidArgumentException('Parameter provider must be a Closure.');
                 }
+
                 $parameters = $provider === null ? array_intersect_key($input, array_flip(['query', 'post', 'json']))
                     : $provider($input);
                 if (!is_array($parameters)) {
@@ -53,6 +58,7 @@ final class StartStage implements ApplicationStageInterface
                 }
 
             }
+
             $logger = new GLogger(
                 $writer, GApp::requestId(), $data->get('name'), $channel,
                 $this->describeRequest($data->get('execution')['input']), $config, $parameters,
@@ -76,6 +82,7 @@ final class StartStage implements ApplicationStageInterface
             }
             return [];
         }
+
         $method = $input['method'] ?? null;
         $path = $input['path'] ?? null;
         if (!is_string($method) || !preg_match('/\A[A-Z]+\z/D', $method)

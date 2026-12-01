@@ -19,6 +19,7 @@ final class FinishStage implements ApplicationStageInterface
         if (!$logger instanceof GLogger) {
             return;
         }
+
         $execution = $data->get('execution');
         try {
             $logger->finish($execution['result'], $execution['stageFailures'] ?? []);

@@ -32,6 +32,7 @@ final class GLogger
         if (array_key_exists('includeParameters', $config) && array_key_exists('excludeParameters', $config)) {
             throw new InvalidArgumentException('Choose either includeParameters or excludeParameters.');
         }
+
         foreach (['includeParameters', 'excludeParameters', 'finishFields'] as $key) {
 
             if (array_key_exists($key, $config)) {
@@ -49,6 +50,7 @@ final class GLogger
             }
 
         }
+
         $this->startedAt = hrtime(true);
 
     }
@@ -86,9 +88,10 @@ final class GLogger
             }
 
         }
+
         $record = $this->record('finish') + [
             'durationMs' => round((hrtime(true) - $this->startedAt) / 1000000, 3),
-            'success' => $result->isSuccess(), 'code' => $result->getCode(),
+            'success' => $result->isSuccess(), 'code' => $result->getBusinessCode(),
             'consoleCode' => $result->getConsoleCode(),
             'messages' => count($result->getMessages()), 'warnings' => count($result->getWarnings()),
             'errors' => count($result->getErrors()), 'stageFailures' => $failures,
@@ -133,6 +136,7 @@ final class GLogger
         return $selected;
 
     }
+
     private function record(string $event): array
     {
         return [

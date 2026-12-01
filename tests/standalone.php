@@ -50,6 +50,8 @@ $assert($start['application'] === 'Example' && $start['channel'] === 'cli', 'Met
 $assert($start['request'] === ['command' => 'example'], 'Trusted request descriptor lost.');
 $assert(!isset($start['parameters']) && !isset($finish['details']), 'Basic level exposed details.');
 $assert($finish['code'] === 1002 && $finish['consoleCode'] === 3 && !$finish['success'], 'Result codes differ.');
+$assert(array_key_exists('code', $finish) && !array_key_exists('businessCode', $finish)
+    && $finish['code'] === $result->getBusinessCode(), 'JSON code key must retain the business code.');
 $assert($finish['errors'] === 1 && $finish['warnings'] === 1 && $finish['messages'] === 0, 'Counts differ.');
 $assert($finish['durationMs'] >= 0 && $finish['stageFailures'] === [], 'Finish metadata differs.');
 
