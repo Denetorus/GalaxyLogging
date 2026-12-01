@@ -5,10 +5,10 @@ MIT. Copyright (c) 2026 Mylnikov Denis. [Русский](README.ru.md).
 
 ## Installation
 
-Version **0.1.0** is available from [Packagist](https://packagist.org/packages/denetorus/galaxy-logging):
+Version **0.2.0** is available from [Packagist](https://packagist.org/packages/denetorus/galaxy-logging):
 
 ```sh
-composer require denetorus/galaxy-logging:0.1.0
+composer require denetorus/galaxy-logging:0.2.0
 ```
 
 Required: PHP >=8.4 and GalaxyResult ^0.3.0 from Packagist. GalaxyApplication is only suggested;
