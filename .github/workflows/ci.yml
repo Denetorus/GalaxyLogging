@@ -20,7 +20,7 @@ jobs:
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.4'
-          tools: composer:2.11.2
+          tools: composer:2.11.3
           extensions: zip
           coverage: none
       - name: Validate manifest
@@ -46,3 +46,7 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           php tests/standalone.php "$RUNNER_TEMP/logging-consumer/vendor/autoload.php" "$RUNNER_TEMP/logging-installed"
           php tests/retention.php "$RUNNER_TEMP/logging-consumer/vendor/autoload.php" "$RUNNER_TEMP/logging-installed-retention" --installed
+          php tests/run.php "$RUNNER_TEMP/logging-consumer/vendor/autoload.php" "$RUNNER_TEMP/logging-installed-writer" --installed
+          export GALAXY_EXAMPLE_AUTOLOAD="$RUNNER_TEMP/logging-consumer/vendor/autoload.php"
+          php examples/log.php "$RUNNER_TEMP/example-logs"
+          grep -F '"event":"finish"' "$RUNNER_TEMP"/example-logs/*.jsonl

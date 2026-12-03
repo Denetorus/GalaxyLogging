@@ -18,18 +18,19 @@ $assert = static function (bool $condition, string $message) use (&$checks): voi
     }
 };
 $assert(!class_exists('Galaxy\\Application\\GApp'), 'Standalone test must not install GalaxyApplication.');
-$assert(!interface_exists('Galaxy\\Application\\ApplicationStageInterface'), 'Stage dependency unexpectedly installed.');
+$assert(
+    !interface_exists('Galaxy\\Application\\Stages\\ApplicationStageInterface'),
+    'Stage dependency unexpectedly installed.'
+);
 
 final class StandaloneMemoryWriter implements LogWriterInterface
 {
-
     public array $records = [];
 
     public function write(array $record): void
     {
         $this->records[] = $record;
     }
-
 }
 
 $requestId = '861b307b-31b6-4381-8036-c0d1fa3a48c7';
@@ -77,12 +78,14 @@ $logger = new GLogger($writer, $requestId, 'Example', 'cli', [],
 $logger->finish($result);
 $assert($writer->records[0]['details'] === ['data' => ['processed' => 2]], 'Finish section selection differs.');
 foreach ([['startLevel' => 'unknown'], ['includeParameters' => [], 'excludeParameters' => []]] as $config) {
+
     try {
         new GLogger($writer, $requestId, 'Example', 'cli', [], $config);
         throw new RuntimeException('Invalid configuration accepted.');
     } catch (InvalidArgumentException) {
         $assert(true, 'Invalid configuration rejected.');
     }
+
 }
 
 $fileWriter = new JsonFileWriter($directory);
@@ -99,12 +102,4 @@ $assert($fileWriter->deleteBefore('2000-01-01') === ['archive' => null, 'deleted
     'Empty retention selection differs.');
 $assert(is_file($directory . '/' . gmdate('Y-m-d') . '.jsonl'), 'Current log deleted.');
 $assert(!class_exists('Galaxy\\Application\\GApp', false), 'Standalone flow loaded GalaxyApplication.');
-foreach (['Galaxy\\Logging\\Stages\\StartStage', 'Galaxy\\Logging\\Stages\\FinishStage'] as $stage) {
-    try {
-        class_exists($stage);
-        throw new RuntimeException('A Stage loaded without its required integration dependency.');
-    } catch (Error $error) {
-        $assert(str_contains($error->getMessage(), 'ApplicationStageInterface'), 'Unexpected optional-dependency failure.');
-    }
-}
 echo 'PASS standalone: ', $checks, ' checks; GalaxyResult only, no GalaxyApplication.', PHP_EOL;

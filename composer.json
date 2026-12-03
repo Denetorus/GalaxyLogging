@@ -1,6 +1,6 @@
 {
   "name": "denetorus/galaxy-logging",
-  "description": "Standalone structured logging with optional GalaxyApplication lifecycle stages.",
+  "description": "Writes structured request records to daily JSON Lines files and removes old logs with optional verified ZIP archiving.",
   "type": "library",
   "require": {
     "php": ">=8.4",
@@ -12,8 +12,7 @@
     }
   },
   "suggest": {
-    "ext-zip": "Required only for deleteBefore() with ZIP archiving.",
-    "denetorus/galaxy-application": "Required only for Galaxy\\Logging\\Stages\\StartStage and FinishStage (ApplicationStageInterface, GApp and requestId); not needed for standalone logging."
+    "ext-zip": "Required only for deleteBefore() with ZIP archiving."
   },
   "license": "MIT",
   "scripts": {

@@ -11,13 +11,11 @@ final class JsonFileWriter implements LogWriterInterface
 
     public function __construct(private readonly string $directory)
     {
-
         $path = str_replace('\\', '/', $directory);
         if ($path === '' || str_contains($path, "\0")
             || !(str_starts_with($path, '/') || preg_match('~\A[A-Za-z]:/~', $path))) {
             throw new InvalidArgumentException('Logging directory must be an absolute local path.');
         }
-
     }
 
     public function deleteBefore(string $date, ?string $archiveDirectory = null): array

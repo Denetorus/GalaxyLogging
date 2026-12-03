@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace Galaxy\Logging;
 
 use Galaxy\Result\GResult;
-use Throwable;
 use InvalidArgumentException;
 
 final class GLogger
@@ -70,32 +69,24 @@ final class GLogger
 
     }
 
-    public function finish(GResult $result, array $stageFailures = []): void
+    public function finish(GResult $result, array $stageFailures = [], ?array $lifecycleFailure = null): void
     {
 
         if ($this->finished) {
             return;
         }
         $this->finished = true;
-        $failures = [];
-        foreach ($stageFailures as $failure) {
-
-            if (is_array($failure) && ($failure['exception'] ?? null) instanceof Throwable) {
-                $failures[] = [
-                    'stage' => $failure['stage'], 'phase' => $failure['phase'],
-                    'exceptionClass' => $failure['exception']::class,
-                ];
-            }
-
-        }
-
         $record = $this->record('finish') + [
             'durationMs' => round((hrtime(true) - $this->startedAt) / 1000000, 3),
-            'success' => $result->isSuccess(), 'code' => $result->getBusinessCode(),
+            'success' => $lifecycleFailure === null && $result->isSuccess(), 'code' => $result->getBusinessCode(),
             'consoleCode' => $result->getConsoleCode(),
             'messages' => count($result->getMessages()), 'warnings' => count($result->getWarnings()),
-            'errors' => count($result->getErrors()), 'stageFailures' => $failures,
+            'errors' => count($result->getErrors()), 'stageFailures' => $stageFailures,
         ];
+        if ($lifecycleFailure !== null) {
+            $record['lifecycleFailure'] = $lifecycleFailure;
+        }
+
         if (($this->config['finishLevel'] ?? 'basic') === 'detailed') {
 
             $record['details'] = [];

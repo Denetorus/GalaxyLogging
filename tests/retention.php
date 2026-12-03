@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+use Galaxy\Logging\LogRetention;
+
 $loader = require $argv[1];
 if (($argv[3] ?? '') !== '--installed') {
     $loader->addPsr4('Galaxy\\Logging\\', dirname(__DIR__) . '/src', true);
@@ -109,20 +111,22 @@ $corrupt = new ZipArchive();
 $corrupt->open($corruptPath);
 $corrupt->addFromString('2026-01-01.jsonl', "other\n");
 $corrupt->close();
-$verify = new ReflectionMethod(\Galaxy\Logging\LogRetention::class, 'verifyArchive');
+$verify = new ReflectionMethod(LogRetention::class, 'verifyArchive');
 try {
-    $verify->invoke(new \Galaxy\Logging\LogRetention($logs), $corruptPath, $manifest['files'], $manifest);
+    $verify->invoke(new LogRetention($logs), $corruptPath, $manifest['files'], $manifest);
     throw new LogicException('Corrupted archive accepted.');
 } catch (RuntimeException) {
     $assert(true);
 }
 
 foreach (['//server/share/logs', '\\\\server\share\logs', '\\\\?\C:\logs', '\\\\.\C:\logs', 'C:logs'] as $unsafe) {
+
     try {
-        \Galaxy\Logging\LogRetention::assertPath($unsafe);
+        LogRetention::assertPath($unsafe);
         throw new LogicException('Nonlocal or drive-relative path accepted.');
     } catch (InvalidArgumentException) {
         $assert(true);
     }
+
 }
 echo 'PASS Log retention: ', $checks, ' checks.', PHP_EOL;

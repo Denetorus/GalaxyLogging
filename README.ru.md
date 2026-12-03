@@ -1,80 +1,29 @@
 # GalaxyLogging
 
-Самостоятельное структурированное логирование для PHP >=8.4. Namespace Galaxy\Logging.
-MIT. Copyright (c) 2026 Mylnikov Denis. [English](README.md).
+Записывает обращения в суточные журналы JSON Lines и удаляет старые журналы с возможностью сохранить проверенный ZIP.
 
-## Установка
+[English](README.md) · [Архитектура](docs/adr/ADR-001-GalaxyLogging.ru.md) · [MIT](LICENSE)
 
-Версия **0.2.0** доступна через [Packagist](https://packagist.org/packages/denetorus/galaxy-logging):
+## Начало работы
+
+Требуется PHP 8.4 или новее. Команда установки после публикации версии
 
 ```sh
-composer require denetorus/galaxy-logging:0.2.0
+composer require denetorus/galaxy-logging:0.3.0
 ```
 
-Требуются PHP >=8.4 и GalaxyResult ^0.3.0 из Packagist. GalaxyApplication указана только в suggest;
-Composer не устанавливает её автоматически. Только Stages\StartStage и Stages\FinishStage требуют её,
-включая ApplicationStageInterface и GApp::data()/requestId(). До загрузки этих классов установите совместимую
-GalaxyApplication; сейчас она доступна как локальный компонент разработки. Без неё загрузка Stage вызовет ошибку
-отсутствующего интерфейса. Подмены Stage и автоматической установки зависимости нет.
+Из каталога исходников после установки зависимостей запустите
 
-GLogger, JsonFileWriter, LogWriterInterface и очистка журналов работают без GalaxyApplication и APP_ROOT.
-requestId передаёт приложение; GLogger не генерирует и не проверяет UUID. Настройки enabled/directory/parameterProvider
-и автоматическое извлечение сведений о запросе ниже относятся к интеграции через Stage. При прямом вызове приложение
-передаёт writer, описание запроса и параметры. Пути журналов — абсолютные локальные, вне публичного document root.
-
-[Архитектура](docs/adr/ADR-001-GalaxyLogging.ru.md) · [Лицензия MIT](LICENSE)
-
-## Самостоятельное использование
-
-```php
-<?php
-require __DIR__ . '/vendor/autoload.php';
-
-use Galaxy\Logging\GLogger;
-use Galaxy\Logging\JsonFileWriter;
-use Galaxy\Result\GResult;
-
-$logger = new GLogger(
-    new JsonFileWriter(__DIR__ . '/var/log'),
-    '861b307b-31b6-4381-8036-c0d1fa3a48c7',
-    'Example',
-    'cli',
-    ['command' => 'example'],
-);
-$logger->start();
-$result = new GResult(name: 'Example');
-$result->setData('processed', 2);
-$logger->finish($result);
+```sh
+composer install
+php examples/log.php /absolute/path/to/logs
 ```
 
-## Режимы проверки
+Полный пример [examples/log.php](examples/log.php).
 
-`composer test` проверяет автономную работу без установленной GalaxyApplication.
-`php tests/standalone.php AUTOLOAD АБСОЛЮТНЫЙ_КАТАЛОГ_ПРОВЕРКИ` проверяет установленный пакет.
-`php tests/create-consumer.php CONSUMER_ROOT PACKAGE_ROOT` создаёт локальный path-потребитель неопубликованного
-пакета; GalaxyResult берётся из Packagist. CI PHP 8.4 проверяет его, очистку журналов и необязательность ZIP.
+Передайте идентификатор запроса, канал и описание. У стартовой и конечной записей будет общий идентификатор. В подробном режиме вызывающий код выбирает параметры и разделы результата. Чтобы сохранить старые файлы перед удалением, вызовите `JsonFileWriter::deleteBefore()` с каталогом архива и включённым ext-zip.
 
-Следующий набор tests/run.php дополнительно требует GalaxyApplication. Последний аргумент --installed
-отключает подмену автозагрузки Logging на исходники; дочерние процессы используют тот же режим.
-
-
-## Подключение
-
-StartStage размещается после необходимого разбора параметров, перед авторизацией/маршрутизацией.
-FinishStage — последний, после PresentationStage. Конструкторы без параметров; контекст берётся из GApp::data(),
-requestId — из GApp::requestId(). Ключ loggingRuntime зарезервирован под GLogger текущего запуска.
-
-```php
-commonConfig: ['data' => ['logging' => [
-    'enabled' => true,
-    'directory' => $root . '/var/log',
-    'channel' => 'http',
-    'startLevel' => 'detailed',
-    'excludeParameters' => ['token'],
-    'finishLevel' => 'detailed',
-    'finishFields' => ['errors', 'warnings', 'data'],
-]]],
-```
+## Настройки
 
 startLevel/finishLevel независимы: basic по умолчанию, detailed для подробных записей.
 Подробный start добавляет parameters. Подробный finish добавляет details с выбранными разделами.
@@ -92,40 +41,21 @@ finishFields по умолчанию ['errors','warnings']; допустима �
   Числовой индекс можно указать строкой. Оставшиеся индексы не перенумеровываются.
 - Эти списки не фильтруют разделы конечного результата: выбранные details записываются полностью.
 
-Для HTTP берутся уже разобранные query/post/json. Сырые body, headers и files не копируются и повторно не разбираются.
-Необязательный parameterProvider: Closure(array $input):array предоставляет параметры другого входа, например CLI.
-В GAtomWialon используется штатный InputParser и CommandInput::getOptions()/getArguments(): флаги, повторы и --
-обрабатываются стандартно. У логирования нет своего CLI-парсера; input контроллера не изменяется.
-
 Без исключений секретные значения параметров тоже будут записаны. Выбранные data и контексты ошибок могут содержать
 секреты. За выбор разделов/параметров и доступ к файлам отвечает приложение. Скрытого списка запрещённых имён нет.
-В Wialon настроены исключения token/webhookToken; data по умолчанию не включается.
 
 ## Формат и запись
 
 Каждая строка: event, timestamp UTC, requestId, application, channel, request.
-request фиксируется один раз: HTTP method/path без query/fragment либо первый CLI command без остальных аргументов.
-Путь не декодируется/нормализуется и может быть чувствительным. Форма CLI token: [A-Za-z_][A-Za-z0-9_:@.-]*.
-Неизвестная форма input даёт request:[]; HTTP требует uppercase method и путь от / без управляющих символов.
+Описание request передаёт вызывающий код. Оно сохраняется в обеих записях.
 finish также содержит durationMs по монотонным часам, success, бизнес-code, consoleCode, счётчики
 и stageFailures (stage/phase/exceptionClass, без текстов исключений и трассировок). HTTP-статус не вычисляется.
 При прямом создании GLogger последние необязательные аргументы — доверенные request/config/parameters.
 
-JsonFileWriter создаёт каталог и дописывает JSONL YYYY-MM-DD.jsonl по UTC; по умолчанию APP_ROOT/var/log.
+JsonFileWriter создаёт каталог и дописывает JSONL YYYY-MM-DD.jsonl по UTC.
 Нужен абсолютный локальный каталог вне document root. Блокировка охватывает всю строку и flush,
 неполная запись дописывается, JSON кодируется до открытия файла. writer:LogWriterInterface заменяет writer.
-channel по умолчанию application, enabled — true. Отключение: enabled:false или отсутствие этапов.
-Повторные start/finish в одном запуске не дублируют попытки. После ошибки записи start finish всё равно пробуется;
-неверная конфигурация не создаёт logger и обе записи. Сбой даёт безопасное предупреждение фреймворка 7 с event,
-не меняя success/consoleCode.
-
-## Границы
-
-Finish отражает Stage/Presenter ДО cleanup. Ошибки boot/config/container до start, cleanup/финального освобождения,
-аварийное завершение/fatal/OOM и питание не охвачены. Возможен start без finish.
-Если разбор идёт до StartStage, его время не входит в durationMs. Позднее предупреждение не меняет выведенный ответ.
-Это не транзакционный/защищённый аудит. Хранение, права/ACL и контроль диска — задачи развёртывания.
-Автоматического удаления журналов, повторов между запусками и распределённых гарантий нет.
+Каждое событие записывается не более одного раза на экземпляр логгера. Момент записи выбирает вызывающий код. При аварийном завершении итоговая запись может отсутствовать. Сведения о сбоях этапов и жизненного цикла передаются явно.
 
 ## Проверки
 
@@ -181,5 +111,3 @@ php -n tests/retention-nozip.php АБСОЛЮТНЫЙ_КАТАЛОГ_ПРОВЕ�
 Для проверки установленного пакета передайте --installed последним аргументом retention.php.
 
 GalaxyResult 0.3 использует getBusinessCode(). В finish-записи JSON-ключ code сохранён и содержит бизнес-код; consoleCode остаётся отдельным полем.
-
-Для этапов жизненного цикла нужна сборка GalaxyApplication, совместимая с GalaxyResult ^0.3.0. Интеграция проверена с текущей сборкой GalaxyApplication в разработке и GalaxyResult 0.3.0 из Packagist.

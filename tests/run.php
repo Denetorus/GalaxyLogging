@@ -7,15 +7,9 @@ if (!in_array('--installed', $argv, true)) {
     $loader->addPsr4('Galaxy\\Logging\\', dirname(__DIR__) . '/src', true);
 }
 
-use Galaxy\Application\ApplicationStageInterface;
-use Galaxy\Application\GApp;
-use Galaxy\Application\PresentationStage;
-use Galaxy\Application\PresenterInterface;
 use Galaxy\Logging\GLogger;
 use Galaxy\Logging\JsonFileWriter;
 use Galaxy\Logging\LogWriterInterface;
-use Galaxy\Logging\Stages\FinishStage;
-use Galaxy\Logging\Stages\StartStage;
 use Galaxy\Result\GResult;
 
 if (($argv[2] ?? null) === '--worker') {
@@ -50,114 +44,8 @@ final class MemoryWriter implements LogWriterInterface
 
 }
 
-final class ProbeStage implements ApplicationStageInterface
-{
-
-    public function execute(): void
-    {
-
-        $execution = GApp::data()->get('execution');
-        $mode = $execution['input']['mode'] ?? '';
-        if ($mode === 'throw') {
-            throw new RuntimeException('secret exception containing token');
-        }
-        if ($mode === 'error') {
-            $execution['result']->addError(1001, 'secret business data', ['token' => 'secret']);
-        }
-        $execution['result']->setData('private', 'secret response body');
-
-    }
-
-}
-
-final class BadPresenter implements PresenterInterface
-{
-    public function present(GResult $result): void
-    {
-        throw new RuntimeException('secret presenter diagnostic');
-    }
-}
-
-final class LoggingTestApp extends GApp
-{
-    protected static function defaultStages(): array
-    {
-        return [StartStage::class, ProbeStage::class, FinishStage::class];
-    }
-}
-
 $writer = new MemoryWriter();
-$id = GApp::uuid();
-$run = static fn (array $input = [], ?array $stages = null, array $options = []): GResult => LoggingTestApp::run(
-    root: dirname(__DIR__), commonConfig: ['name' => 'Logging test', 'data' => ['logging' => [
-        'writer' => $writer, 'channel' => 'cli', ...$options,
-    ]]], input: $input, stages: $stages, requestId: $id,
-);
-$result = $run(['token' => 'secret incoming token']);
-$assert($result->isSuccess());
-$assert(array_column($writer->records, 'event') === ['start', 'finish']);
-$assert(array_column($writer->records, 'requestId') === [$id, $id]);
-$assert($writer->records[1]['success'] && $writer->records[1]['code'] === 0);
-$assert($writer->records[1]['durationMs'] >= 0);
-$assert($writer->records[0]['channel'] === 'cli' && $writer->records[0]['application'] === 'Logging test');
-$assert((bool) preg_match('/\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\z/D', $writer->records[0]['timestamp']));
-$assert(!str_contains(json_encode($writer->records), 'secret'));
-
-foreach (['error' => 1001, 'throw' => 6] as $mode => $code) {
-
-    $writer->records = [];
-    $result = $run(['mode' => $mode]);
-    $assert($result->getBusinessCode() === $code);
-    $assert(array_column($writer->records, 'event') === ['start', 'finish']);
-    $assert(!$writer->records[1]['success'] && $writer->records[1]['code'] === $code);
-    $assert(!str_contains(json_encode($writer->records), 'secret'));
-    $assert(count($writer->records[1]['stageFailures']) === ($mode === 'throw' ? 1 : 0));
-
-}
-$writer->records = [];
-$result = $run([], [StartStage::class, PresentationStage::class, FinishStage::class]);
-$assert($result->getBusinessCode() === 6 && count($writer->records) === 2);
-// An actual presenter failure is also recorded after presentation.
-foreach ([
-    [['console:wialon@fuel_report', '--token=secret', '--object=123'], ['command' => 'console:wialon@fuel_report']],
-    [['help', 'console:wialon@fuel_report'], ['command' => 'help']],
-    [['--token=secret'], []],
-    [['method' => 'POST', 'path' => '/rest/fuel_report?token=secret#fragment',
-        'headers' => ['authorization' => 'secret'], 'post' => ['token' => 'secret']],
-        ['method' => 'POST', 'path' => '/rest/fuel_report']],
-    [['method' => 'GET', 'path' => "/bad\nsecret"], []],
-] as [$input, $expected]) {
-
-    $writer->records = [];
-    $run($input);
-    $assert($writer->records[0]['request'] === $expected);
-    $assert($writer->records[1]['request'] === $expected);
-    $assert(!str_contains(json_encode($writer->records), 'secret'));
-
-}
-$writer->records = [];
-$result = LoggingTestApp::run(
-    root: dirname(__DIR__), commonConfig: ['data' => ['logging' => ['writer' => $writer]]],
-    stages: [StartStage::class, PresentationStage::class, FinishStage::class], presenter: BadPresenter::class,
-);
-$assert($result->getBusinessCode() === 6 && $writer->records[1]['stageFailures'][0]['exceptionClass']
-    === \Galaxy\Application\Exception\ApplicationFailure::class);
-$assert(!str_contains(json_encode($writer->records), 'secret'));
-$writer->records = [];
-$result = $run([], [StartStage::class, StartStage::class, ProbeStage::class, FinishStage::class, FinishStage::class]);
-$assert(count($writer->records) === 2);
-$writer->records = [];
-$run([], options: ['enabled' => false]);
-$assert($writer->records === []);
-$writer->fail = true;
-$result = $run();
-$assert($result->isSuccess() && $result->getConsoleCode() === 0);
-$assert(count($result->getWarnings()) === 2);
-$assert(!str_contains(json_encode($result->getWarnings()), 'secret'));
-$writer->fail = false;
-$result = $run([], options: ['channel' => []]);
-$assert($result->isSuccess() && count($result->getWarnings()) === 1);
-$assert(!GApp::isActive());
+$id = '861b307b-31b6-4381-8036-c0d1fa3a48c7';
 
 $parameters = ['query' => ['from' => 1, 'token' => 'explicit-secret', 'tags' => ['a', 'b']],
     'json' => ['nested' => ['token' => 'nested-secret', 'to' => 2]]];
@@ -210,15 +98,8 @@ foreach ([['startLevel' => 'verbose'], ['finishLevel' => false], ['finishFields'
     }
 
 }
-$writer->records = [];
-$run(['method' => 'POST', 'path' => '/', ...$parameters], options: ['startLevel' => 'detailed']);
-$assert($writer->records[0]['parameters'] === $parameters);
-$assert(!isset($writer->records[1]['details']));
-$writer->records = [];
-$run(['method' => 'POST', 'path' => '/', ...$parameters]);
-$assert(!isset($writer->records[0]['parameters']));
 $directory = $argv[2] ?? throw new RuntimeException('Provide an isolated verification directory.');
-$directory .= '/' . GApp::uuid();
+$directory .= '/' . bin2hex(random_bytes(16));
 $fileWriter = new JsonFileWriter($directory);
 $fileWriter->write(['value' => "one\ntwo", 'unicode' => 'Журнал']);
 $file = $directory . '/' . gmdate('Y-m-d') . '.jsonl';

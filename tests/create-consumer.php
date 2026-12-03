@@ -14,10 +14,10 @@ $manifest = [
     'name' => 'galaxy-check/logging-consumer',
     'type' => 'project',
     'license' => 'proprietary',
-    'require' => ['php' => '>=8.4', 'denetorus/galaxy-logging' => 'dev-master'],
+    'require' => ['php' => '>=8.4', 'denetorus/galaxy-logging' => '0.3.0'],
     'repositories' => [[
         'type' => 'path', 'url' => str_replace('\\', '/', $package),
-        'options' => ['symlink' => false, 'versions' => ['denetorus/galaxy-logging' => 'dev-master']],
+        'options' => ['symlink' => false, 'reference' => 'config', 'versions' => ['denetorus/galaxy-logging' => '0.3.0']],
     ]],
 ];
 file_put_contents($root . '/composer.json', json_encode($manifest, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR) . PHP_EOL);
