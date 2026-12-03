@@ -6,7 +6,7 @@ Writes structured request records to daily JSON Lines files and removes old logs
 
 ## Getting started
 
-Requires PHP 8.4 or newer. Install after this version is published
+Requires PHP 8.4 or newer. Install version **0.3.0** from [Packagist](https://packagist.org/packages/denetorus/galaxy-logging).
 
 ```sh
 composer require denetorus/galaxy-logging:0.3.0

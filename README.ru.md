@@ -6,7 +6,7 @@
 
 ## Начало работы
 
-Требуется PHP 8.4 или новее. Команда установки после публикации версии
+Требуется PHP 8.4 или новее. Установите версию **0.3.0** через [Packagist](https://packagist.org/packages/denetorus/galaxy-logging).
 
 ```sh
 composer require denetorus/galaxy-logging:0.3.0
